@@ -1,0 +1,108 @@
+# Scaffold-GS+ Improvement Configuration
+# Based on original Scaffold-GS with two proposed improvements
+# Author: SLAM Course Final Project
+
+# ============================================================
+# Training Parameters
+# ============================================================
+iterations: 30000
+position_lr_init: 0.00016
+position_lr_final: 0.0000016
+position_lr_delay_mult: 0.01
+feature_lr_init: 0.0025
+opacity_lr_init: 0.05
+scaling_lr_init: 0.005
+rotation_lr_init: 0.001
+percent_dense: 0.01
+
+# ============================================================
+# Densification Parameters (modified for adaptive strategy)
+# ============================================================
+densify_from_iter: 500
+densify_until_iter: 15000
+densification_interval: 100
+min_opacity_densify: 0.005
+densify_grad_threshold: 0.0002          # base gradient threshold (tau_g)
+prune_opacity_threshold: 0.005
+prune_from_iter: 500
+prune_interval: 100
+
+# ============================================================
+# Adaptive Anchor Growing Parameters (Improvement 1)
+# ============================================================
+adaptive_anchor:
+  enabled: true
+  # The original uses fixed thresholds: tau_g * 2^(m-1) for level m
+  # We replace this with density-aware adaptive thresholds
+  density_kernel_radius: 0.1            # radius for local density estimation (in world units)
+  density_knn_neighbors: 16             # number of neighbors for density estimation
+  # adaptive threshold = tau_g * density_factor
+  # density_factor is computed per-anchor based on local density
+  sparse_region_boost: 1.5               # multiplier for threshold in sparse regions (lower threshold = easier to grow)
+  dense_region_penalty: 2.0             # multiplier for threshold in dense regions (higher threshold = harder to grow)
+  density_percentile_low: 25             # percentile threshold for "sparse" classification
+  density_percentile_high: 75            # percentile threshold for "dense" classification
+  smooth_density_factor: true            # apply smoothing to avoid abrupt threshold changes
+  max_anchor_ratio: 3.0                  # max ratio of new anchors to existing anchors per densification step
+  # debug
+  log_density_stats: true                # log density statistics during training
+
+# ============================================================
+# Residual Feature Enhancement Parameters (Improvement 2)
+# ============================================================
+residual_feature:
+  enabled: true
+  # Residual MLP branch
+  residual_hidden_dim: 64                # hidden dimension of residual MLP
+  residual_layers: 2                     # number of layers in residual MLP
+  residual_lr: 0.001                    # learning rate for residual branch
+  # Feature modulation (attention-based)
+  modulation_dim: 32                     # dimension of modulation vector
+  num_attention_heads: 4                # number of attention heads
+  use_layer_norm: true                  # apply layer normalization
+  dropout_rate: 0.1                     # dropout rate (for regularization)
+  # Residual connection weight (learnable scalar)
+  residual_weight_init: 0.1             # initial value for the learnable residual weight
+  residual_weight_lr: 0.01              # learning rate for the residual weight
+
+# ============================================================
+# Gaussian Splatting Parameters
+# ============================================================
+num_points_per_batch: 20000             # reduced for 4GB VRAM (original: 50000)
+sh_degree: 3
+white_background: false
+data_device: cuda
+force_cuda_oom_recovery: true           # enable OOM recovery for limited VRAM
+
+# ============================================================
+# Optimization Parameters
+# ============================================================
+l1_weight: 1.0
+ssim_weight: 0.2
+lambda_loss_distortion: 0.0             # distortion loss (optional)
+lambda_loss_opacity: 0.0                # opacity regularization (optional)
+
+# ============================================================
+# Rendering Parameters
+# ============================================================
+render_resolution: 1                    # render at full resolution
+convert_SHs_python: false
+compute_covariance_in_python: false
+
+# ============================================================
+# Logging & Checkpointing
+# ============================================================
+save_iterations:
+  - 7000
+  - 15000
+  - 30000
+test_iterations:
+  - 7000
+  - 15000
+  - 30000
+checkpoint_iterations:
+  - 7000
+  - 15000
+  - 30000
+log_interval: 10                        # log every N iterations
+print_every: 100                        # print progress every N iterations
